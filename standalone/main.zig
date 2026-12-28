@@ -79,7 +79,7 @@ fn runHttpServer(args: cli.Args) !void {
     var wrapper = createBackend();
     const bk = getBackend(&wrapper);
     var net = try std.heap.page_allocator.create(NetIO);
-    net.* = NetIO.init(bk);
+    net.initInPlace(bk);
 
     const addr = Address.parseIp4(args.addr) catch Address.initAny(0);
     var listen_addr = addr;
@@ -244,7 +244,7 @@ fn runHttpClient(args: cli.Args) !void {
     var wrapper = createBackend();
     const bk = getBackend(&wrapper);
     var net = try std.heap.page_allocator.create(NetIO);
-    net.* = NetIO.init(bk);
+    net.initInPlace(bk);
 
     // Parse URL
     const url_parts = Address.parseUrl(args.url) catch {
@@ -379,7 +379,7 @@ fn runTcpEcho(args: cli.Args) !void {
     var wrapper = createBackend();
     const bk = getBackend(&wrapper);
     var net = try std.heap.page_allocator.create(NetIO);
-    net.* = NetIO.init(bk);
+    net.initInPlace(bk);
 
     const addr = Address.parseIp4(args.addr) catch Address.initAny(0);
     var listen_addr = addr;
@@ -423,7 +423,7 @@ fn runUdpEcho(args: cli.Args) !void {
     var wrapper = createBackend();
     const bk = getBackend(&wrapper);
     var net = try std.heap.page_allocator.create(NetIO);
-    net.* = NetIO.init(bk);
+    net.initInPlace(bk);
 
     const conn_idx = netio.udp.bindOnPort(net, args.port) catch {
         std.debug.print("Error: could not bind UDP on port {}\n", .{args.port});

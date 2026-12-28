@@ -38,12 +38,22 @@ pub const NetIO = struct {
     total_bytes_in: u64 = 0,
     total_bytes_out: u64 = 0,
 
-    pub fn init(bk: PlatformBackend) NetIO {
-        var self = NetIO{ .bk = bk };
+    pub fn initInPlace(self: *NetIO, bk: PlatformBackend) void {
+        self.bk = bk;
+        self.connections = [_]Connection{.{}} ** MAX_CONNECTIONS;
+        self.free_count = MAX_CONNECTIONS;
+        self.active_count = 0;
+        self.listeners = [_]ListenSlot{.{}} ** MAX_LISTENERS;
+        self.listener_count = 0;
+        self.frame_counter = 0;
+        self.timeout_frames = 300;
+        self.total_accepted = 0;
+        self.total_closed = 0;
+        self.total_bytes_in = 0;
+        self.total_bytes_out = 0;
         for (0..MAX_CONNECTIONS) |i| {
             self.free_list[i] = @intCast(i);
         }
-        return self;
     }
 
     // ---------------------------------------------------------------
@@ -363,6 +373,7 @@ pub const NetIO = struct {
     fn recvUdp(self: *NetIO, conn: *Connection) void {
         // UDP: each recvfrom returns one datagram.
         // We store: [u16 length][payload bytes] in the inbound ring.
+        // We also update conn.remote to the most recent sender so echo works.
         var buf: [65536]u8 = undefined;
         while (true) {
             const result = self.bk.recvFrom(conn.fd, &buf);
@@ -371,6 +382,9 @@ pub const NetIO = struct {
 
             // Check if ring has space for 2-byte header + payload
             if (conn.inbound.writable() < len + 2) break;
+
+            // Update remote address to the sender of this datagram
+            conn.remote = result.remote;
 
             // Write length header (little-endian u16)
             const len_u16: u16 = @intCast(len);
