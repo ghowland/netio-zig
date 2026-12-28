@@ -194,7 +194,7 @@ fn processHttpConnection(net: *NetIO, router: *Router, conn_idx: u32) void {
                             _ = conn.inbound.push(buf[req2.total_len..n]);
                         }
 
-                        dispatchAndRespond(net, conn_idx, router, &req2, wb);
+                        _ = dispatchAndRespond(net, conn_idx, router, &req2, wb);
                         if (checkClose(&req2, net, conn_idx)) return;
                         continue;
                     }
@@ -213,8 +213,11 @@ fn processHttpConnection(net: *NetIO, router: *Router, conn_idx: u32) void {
         conn.inbound.advanceHead(req.total_len);
 
         // Check outbound space before writing
-        if (!dispatchAndRespond(net, conn_idx, router, &req, wb)) return;
-        if (checkClose(&req, net, conn_idx)) return;
+        if (!dispatchAndRespond(net, conn_idx, router, &req, wb, checkCloseNeeded(&req))) return;
+        if (shouldClose(&req)) {
+            net.requestClose(conn_idx);
+            return;
+        }
     }
 }
 
@@ -249,6 +252,17 @@ fn dispatchAndRespond(net: *NetIO, conn_idx: u32, router: *Router, req: *const H
 fn checkClose(req: *const HttpRequest, net: *NetIO, conn_idx: u32) bool {
     if (req.getHeader("Connection")) |conn_hdr| {
         if (std.mem.eql(u8, conn_hdr, "close")) {
+            net.requestClose(conn_idx);
+            return true;
+        }
+    }
+    return false;
+}
+
+fn checkClose(req: *const HttpRequest, resp: *HttpResponse, net: *NetIO, conn_idx: u32) bool {
+    if (req.getHeader("Connection")) |conn_hdr| {
+        if (std.mem.eql(u8, conn_hdr, "close")) {
+            resp.setHeader("Connection", "close");
             net.requestClose(conn_idx);
             return true;
         }

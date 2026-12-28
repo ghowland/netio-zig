@@ -156,8 +156,9 @@ pub fn writeResponse(resp: *const HttpResponse, buf: []u8) u32 {
     pos = appendSlice(buf, pos, resp.status_text);
     pos = appendSlice(buf, pos, "\r\n");
 
-    // Headers
+    // Headers (skip Connection, it is written separately below)
     for (resp.headers[0..resp.header_count]) |h| {
+        if (eqlIgnoreCase(h.name, "Connection")) continue;
         pos = appendSlice(buf, pos, h.name);
         pos = appendSlice(buf, pos, ": ");
         pos = appendSlice(buf, pos, h.value);
@@ -169,8 +170,19 @@ pub fn writeResponse(resp: *const HttpResponse, buf: []u8) u32 {
     pos = appendU32(buf, pos, @intCast(resp.body.len));
     pos = appendSlice(buf, pos, "\r\n");
 
-    // Connection header
-    pos = appendSlice(buf, pos, "Connection: keep-alive\r\n");
+    // Connection header — check if any response header says close
+    var conn_close = false;
+    for (resp.headers[0..resp.header_count]) |h| {
+        if (eqlIgnoreCase(h.name, "Connection") and eqlSlice(h.value, "close")) {
+            conn_close = true;
+            break;
+        }
+    }
+    if (conn_close) {
+        pos = appendSlice(buf, pos, "Connection: close\r\n");
+    } else {
+        pos = appendSlice(buf, pos, "Connection: keep-alive\r\n");
+    }
 
     // End of headers
     pos = appendSlice(buf, pos, "\r\n");

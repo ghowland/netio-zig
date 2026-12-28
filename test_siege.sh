@@ -43,6 +43,37 @@ if [ "$HEALTH" != '{"status":"healthy"}' ]; then
 fi
 echo "Server is up: $HEALTH"
 
+echo "=== Concurrent Response Verification ==="
+echo "--- Launching 100 parallel curl requests, capturing raw responses ---"
+mkdir -p /tmp/netio_test
+rm -f /tmp/netio_test/*.txt
+
+for i in $(seq 1 100); do
+    curl -s --max-time 5 -D /tmp/netio_test/hdr_$i.txt -o /tmp/netio_test/body_$i.txt http://$GW:$PORT/health &
+done
+wait
+
+MISMATCH=0
+for i in $(seq 1 100); do
+    BLEN=$(wc -c < /tmp/netio_test/body_$i.txt)
+    if [ "$BLEN" != "20" ]; then
+        MISMATCH=$((MISMATCH + 1))
+        echo "  MISMATCH request $i: body=$BLEN bytes"
+        echo "    Headers:"
+        cat /tmp/netio_test/hdr_$i.txt | head -10 | sed 's/^/      /'
+        echo "    Body (hex):"
+        xxd /tmp/netio_test/body_$i.txt | head -5 | sed 's/^/      /'
+    fi
+done
+echo "--- $MISMATCH mismatches out of 100 concurrent requests ---"
+rm -rf /tmp/netio_test
+
+echo ""
+echo "--- Pipelined (2 requests on one connection) ---"
+(echo -ne "GET /health HTTP/1.1\r\nHost: $GW\r\n\r\nGET /health HTTP/1.1\r\nHost: $GW\r\nConnection: close\r\n\r\n") | nc -q 2 $GW $PORT
+echo ""
+echo "--- End verification ---"
+
 echo ""
 echo "============================================"
 echo "  Progressive Siege Test"
