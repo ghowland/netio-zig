@@ -254,8 +254,8 @@ fn dispatchAndRespond(net: *NetIO, conn_idx: u32, router: *Router, req: *const H
         if (written != resp_len) {
             std.debug.print("PARTIAL WRITE conn={} resp_len={} written={}\n", .{ conn_idx, resp_len, written });
         }
-        // Log the full raw HTTP response bytes
-        std.debug.print("RESP conn={} len={} written={}\n---\n{s}\n---\n", .{ conn_idx, resp_len, written, wb[0..resp_len] });
+        // // Log the full raw HTTP response bytes
+        // std.debug.print("RESP conn={} len={} written={}\n---\n{s}\n---\n", .{ conn_idx, resp_len, written, wb[0..resp_len] });
     }
 
     if (wants_close) {

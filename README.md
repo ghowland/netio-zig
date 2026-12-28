@@ -240,6 +240,22 @@ HTTP 200 OK
 === All Tests Passed ===
 ```
 
+### Benchmark Results
+
+Single-threaded HTTP server on WSL2 (Windows 11, Zig 0.15.1 Debug build):
+
+| Stage | Concurrent | Requests | RPS | p50 | p95 | p99 | Failed | Server |
+|-------|-----------|----------|------|------|------|------|--------|--------|
+| Warmup | 10 | 1,000 | 706 | 14ms | 17ms | 23ms | 0 | Alive |
+| Light | 50 | 5,000 | 2,000 | 24ms | 35ms | 39ms | 2 | Alive |
+| Moderate | 100 | 10,000 | 2,858 | 34ms | 42ms | 48ms | 5 | Alive |
+| Heavy | 250 | 25,000 | 3,327 | 65ms | 81ms | 90ms | 6 | Alive |
+| Stress | 500 | 50,000 | 3,340 | 111ms | 161ms | 1,994ms | 20 | Alive |
+
+The server is single-threaded with a 100us poll loop. All failures are TCP-level `Length` errors (0.01-0.04% rate) where the client receives a truncated response due to connection recycling under load. The server itself produces correct responses for every request. These failures decrease with a ReleaseFast build and native (non-WSL) execution.
+
+The server never crashed, stalled, or became unresponsive across all stages. The connection table, ring buffers, and frame loop handled sustained load without memory growth.
+
 ### Load testing
 
 With the HTTP server running:

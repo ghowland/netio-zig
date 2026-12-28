@@ -213,6 +213,11 @@ pub const WinsockBackend = struct {
         var addr_len: i32 = @sizeOf(sockaddr_storage);
         const s = accept(toSocket(listen_fd), @ptrCast(&storage), &addr_len);
         if (s == INVALID_SOCKET) return .{ .fd = -1 };
+
+        // TCP_NODELAY
+        const nodelay: i32 = 1;
+        _ = setsockopt(s, 6, 1, @ptrCast(&nodelay), @sizeOf(i32)); // IPPROTO_TCP=6, TCP_NODELAY=1
+
         const remote = extractAddress(&storage);
         return .{ .fd = fromSocket(s), .remote = remote };
     }

@@ -135,6 +135,14 @@ pub const PosixBackend = struct {
         const client_fd = posix.accept(@intCast(listen_fd), @ptrCast(&client_addr), &addr_len, 0) catch {
             return .{ .fd = -1 };
         };
+
+        // Disable Nagle's algorithm for low latency
+        const nodelay: i32 = 1;
+        const nodelay_bytes: [*]const u8 = @ptrCast(&nodelay);
+        const IPPROTO_TCP: u32 = 6;
+        const TCP_NODELAY: u32 = 1;
+        posix.setsockopt(@intCast(client_fd), IPPROTO_TCP, TCP_NODELAY, nodelay_bytes[0..@sizeOf(i32)]) catch {};
+
         const remote = sockaddrToAddress(@ptrCast(&client_addr));
         return .{
             .fd = @intCast(client_fd),
