@@ -132,6 +132,13 @@ fn runHttpServer(args: cli.Args) !void {
 var http_read_buf: ?[]u8 = null;
 var http_write_buf: ?[]u8 = null;
 
+fn responseHasHeader(resp: *const HttpResponse, name: []const u8) bool {
+    for (resp.headers[0..resp.header_count]) |h| {
+        if (std.mem.eql(u8, h.name, name)) return true;
+    }
+    return false;
+}
+
 fn ensureHttpBufs() void {
     if (http_read_buf == null) {
         http_read_buf = std.heap.page_allocator.alloc(u8, 16384) catch null;
@@ -145,80 +152,108 @@ fn processHttpConnection(net: *NetIO, router: *Router, conn_idx: u32) void {
     ensureHttpBufs();
     const buf = http_read_buf orelse return;
     const wb = http_write_buf orelse return;
+    var conn = net.getConnection(conn_idx);
 
-    // Loop to handle multiple pipelined requests in one frame
     while (true) {
-        const avail = net.inboundReadable(conn_idx);
+        const avail = conn.inbound.readable();
         if (avail == 0) return;
 
-        // Copy inbound data into scratch buffer without consuming
-        const to_peek = @min(avail, @as(u32, @intCast(buf.len)));
-        // We must pull then potentially put back, or use peekContiguous.
-        // peekContiguous may not cover all data if it wraps. Use pull + re-push on incomplete.
-        const n = net.readInbound(conn_idx, buf[0..to_peek]);
-        if (n == 0) return;
+        // Peek at contiguous inbound data without consuming
+        const peek_data = conn.inbound.peekContiguous();
+        if (peek_data.len == 0) return;
 
-        const req = netio.http.parseRequest(buf[0..n]) catch |err| {
+        // Try to parse a request from the peeked data
+        const req = netio.http.parseRequest(peek_data) catch |err| {
             switch (err) {
                 error.Incomplete => {
-                    // Put data back into inbound ring for next frame
-                    // We need to push it back since we pulled it
-                    var conn = net.getConnection(conn_idx);
-                    // Clear and re-push (data was at head, now ring is empty)
-                    _ = conn.inbound.push(buf[0..n]);
-                    return;
+                    // If we have more data wrapped around, copy to scratch and retry
+                    if (avail > peek_data.len) {
+                        const to_copy = @min(avail, @as(u32, @intCast(buf.len)));
+                        const n = conn.inbound.pull(buf[0..to_copy]);
+                        if (n == 0) return;
+
+                        const req2 = netio.http.parseRequest(buf[0..n]) catch |err2| {
+                            switch (err2) {
+                                error.Incomplete => {
+                                    // Put it all back — still incomplete
+                                    conn.inbound.clear();
+                                    _ = conn.inbound.push(buf[0..n]);
+                                    return;
+                                },
+                                error.BadRequest => {
+                                    sendBadRequest(net, conn_idx, wb);
+                                    return;
+                                },
+                            }
+                        };
+
+                        // Advance past consumed bytes, push back remainder
+                        const remainder2 = n - req2.total_len;
+                        if (remainder2 > 0) {
+                            conn.inbound.clear();
+                            _ = conn.inbound.push(buf[req2.total_len..n]);
+                        }
+
+                        dispatchAndRespond(net, conn_idx, router, &req2, wb);
+                        if (checkClose(&req2, net, conn_idx)) return;
+                        continue;
+                    }
+                    return; // truly incomplete, wait for next frame
                 },
                 error.BadRequest => {
-                    var resp = HttpResponse{};
-                    resp.setStatus(400, "Bad Request");
-                    resp.body = "Bad Request";
-                    resp.setHeader("Content-Type", "text/plain");
-                    const resp_len = netio.http.writeResponse(&resp, wb);
-                    _ = net.writeOutbound(conn_idx, wb[0..resp_len]);
-                    net.requestClose(conn_idx);
+                    // Consume the bad data
+                    conn.inbound.advanceHead(@intCast(peek_data.len));
+                    sendBadRequest(net, conn_idx, wb);
                     return;
                 },
             }
         };
 
-        // We consumed req.total_len bytes. Put the remainder back.
-        const consumed = req.total_len;
-        const remainder = n - consumed;
-        if (remainder > 0) {
-            var conn = net.getConnection(conn_idx);
-            // The ring is empty after our pull. Push back the unconsumed bytes.
-            _ = conn.inbound.push(buf[consumed..n]);
-        }
+        // Advance inbound past the consumed request bytes
+        conn.inbound.advanceHead(req.total_len);
 
-        // Dispatch to router
-        var resp = HttpResponse{};
-        router.dispatch(&req, &resp);
-        resp.setHeader("Server", "netio-zig/0.1");
-
-        // Serialize response — only write if the entire response fits
-        const resp_len = netio.http.writeResponse(&resp, wb);
-        if (resp_len > 0) {
-            if (net.outboundWritable(conn_idx) < resp_len) {
-                // Not enough ring space. Put unconsumed request data back and
-                // wait for flushOutbound to drain the ring next frame.
-                var conn2 = net.getConnection(conn_idx);
-                _ = conn2.inbound.push(buf[0..n]);
-                return;
-            }
-            _ = net.writeOutbound(conn_idx, wb[0..resp_len]);
-        }
-
-        // Check Connection: close
-        if (req.getHeader("Connection")) |conn_hdr| {
-            if (std.mem.eql(u8, conn_hdr, "close")) {
-                net.requestClose(conn_idx);
-                return;
-            }
-        }
-
-        // If no remainder, done with this connection for this frame
-        if (remainder == 0) return;
+        // Check outbound space before writing
+        if (!dispatchAndRespond(net, conn_idx, router, &req, wb)) return;
+        if (checkClose(&req, net, conn_idx)) return;
     }
+}
+
+fn sendBadRequest(net: *NetIO, conn_idx: u32, wb: []u8) void {
+    var resp = HttpResponse{};
+    resp.setStatus(400, "Bad Request");
+    resp.body = "Bad Request";
+    resp.setHeader("Content-Type", "text/plain");
+    const resp_len = netio.http.writeResponse(&resp, wb);
+    _ = net.writeOutbound(conn_idx, wb[0..resp_len]);
+    net.requestClose(conn_idx);
+}
+
+fn dispatchAndRespond(net: *NetIO, conn_idx: u32, router: *Router, req: *const HttpRequest, wb: []u8) bool {
+    var resp = HttpResponse{};
+    router.dispatch(req, &resp);
+    resp.setHeader("Server", "netio-zig/0.1");
+    if (!responseHasHeader(&resp, "Content-Type")) {
+        resp.setHeader("Content-Type", "text/plain");
+    }
+
+    const resp_len = netio.http.writeResponse(&resp, wb);
+    if (resp_len > 0) {
+        if (net.outboundWritable(conn_idx) < resp_len) {
+            return false; // outbound full, retry next frame
+        }
+        _ = net.writeOutbound(conn_idx, wb[0..resp_len]);
+    }
+    return true;
+}
+
+fn checkClose(req: *const HttpRequest, net: *NetIO, conn_idx: u32) bool {
+    if (req.getHeader("Connection")) |conn_hdr| {
+        if (std.mem.eql(u8, conn_hdr, "close")) {
+            net.requestClose(conn_idx);
+            return true;
+        }
+    }
+    return false;
 }
 
 fn handleIndex(_: *const HttpRequest, resp: *HttpResponse) void {
