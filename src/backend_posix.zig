@@ -1,7 +1,7 @@
 // backend_posix.zig
 
-/// POSIX backend for Linux and macOS.
-/// Uses std.posix syscalls with non-blocking sockets.
+// POSIX backend for Linux and macOS.
+// Uses std.posix syscalls with non-blocking sockets.
 const std = @import("std");
 const backend_mod = @import("backend.zig");
 const address_mod = @import("address.zig");

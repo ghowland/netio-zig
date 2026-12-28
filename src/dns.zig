@@ -1,27 +1,27 @@
 // dns.zig
 
-/// Minimal DNS resolver.
-/// Builds a DNS query packet for A records and parses the response.
-/// Operates on raw byte buffers. No allocations. No network calls.
-/// The caller is responsible for sending the query over UDP port 53
-/// and passing the response bytes to parseResponse.
+// Minimal DNS resolver.
+// Builds a DNS query packet for A records and parses the response.
+// Operates on raw byte buffers. No allocations. No network calls.
+// The caller is responsible for sending the query over UDP port 53
+// and passing the response bytes to parseResponse.
 const address_mod = @import("address.zig");
 pub const Address = address_mod.Address;
 
-/// DNS record types
+// DNS record types
 pub const RecordType = enum(u16) {
     A = 1,
     AAAA = 28,
     CNAME = 5,
 };
 
-/// DNS header flags
+// DNS header flags
 const DNS_FLAG_RD: u16 = 0x0100; // recursion desired
 const DNS_FLAG_QR: u16 = 0x8000; // response flag
 
-/// Build a DNS query packet for an A record.
-/// Returns the number of bytes written into buf, or 0 on error.
-/// The query ID is set to the provided value for matching responses.
+// Build a DNS query packet for an A record.
+// Returns the number of bytes written into buf, or 0 on error.
+// The query ID is set to the provided value for matching responses.
 pub fn buildQuery(hostname: []const u8, query_id: u16, buf: []u8) u32 {
     if (buf.len < 512) return 0;
     if (hostname.len == 0 or hostname.len > 253) return 0;
@@ -76,8 +76,8 @@ pub fn buildQuery(hostname: []const u8, query_id: u16, buf: []u8) u32 {
     return pos;
 }
 
-/// Build a DNS query for an AAAA record (IPv6).
-/// Same as buildQuery but with record type 28.
+// Build a DNS query for an AAAA record (IPv6).
+// Same as buildQuery but with record type 28.
 pub fn buildQueryAAAA(hostname: []const u8, query_id: u16, buf: []u8) u32 {
     if (buf.len < 512) return 0;
     if (hostname.len == 0 or hostname.len > 253) return 0;
@@ -125,8 +125,8 @@ pub fn buildQueryAAAA(hostname: []const u8, query_id: u16, buf: []u8) u32 {
     return pos;
 }
 
-/// Parse a DNS response and extract the first A record address.
-/// Returns error if no A record found or the packet is malformed.
+// Parse a DNS response and extract the first A record address.
+// Returns error if no A record found or the packet is malformed.
 pub fn parseResponse(buf: []const u8) error{ Malformed, NoRecord, TooShort }!Address {
     if (buf.len < 12) return error.TooShort;
 
@@ -191,9 +191,9 @@ pub fn parseResponse(buf: []const u8) error{ Malformed, NoRecord, TooShort }!Add
     return error.NoRecord;
 }
 
-/// Encode a hostname into DNS label format.
-/// "www.example.com" becomes [3]www[7]example[3]com[0]
-/// Returns the position after the encoded name, or 0 on error.
+// Encode a hostname into DNS label format.
+// "www.example.com" becomes [3]www[7]example[3]com[0]
+// Returns the position after the encoded name, or 0 on error.
 fn encodeName(hostname: []const u8, buf: []u8, start: u32) u32 {
     var pos = start;
     var label_start: u32 = 0;
@@ -230,8 +230,8 @@ fn encodeName(hostname: []const u8, buf: []u8, start: u32) u32 {
     return pos;
 }
 
-/// Skip over a DNS name in a packet (handles compression pointers).
-/// Returns the position after the name, or 0 on error.
+// Skip over a DNS name in a packet (handles compression pointers).
+// Returns the position after the name, or 0 on error.
 fn skipName(buf: []const u8, start: u32) u32 {
     var pos = start;
     var jumps: u32 = 0;
@@ -262,6 +262,6 @@ fn readU16(buf: []const u8, pos: u32) u16 {
     return (@as(u16, buf[pos]) << 8) | @as(u16, buf[pos + 1]);
 }
 
-/// Well-known DNS server addresses.
+// Well-known DNS server addresses.
 pub const GOOGLE_DNS = Address.initIp4(8, 8, 8, 8, 53);
 pub const CLOUDFLARE_DNS = Address.initIp4(1, 1, 1, 1, 53);

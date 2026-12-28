@@ -1,8 +1,8 @@
 // http.zig
 
-/// HTTP/1.1 request parser and response builder.
-/// Zero-copy parsing: all slices reference the input buffer.
-/// No allocations.
+// HTTP/1.1 request parser and response builder.
+// Zero-copy parsing: all slices reference the input buffer.
+// No allocations.
 const std = @import("std");
 
 pub const HttpMethod = enum(i32) {
@@ -34,7 +34,7 @@ pub const HttpRequest = struct {
     content_length: u32 = 0,
     total_len: u32 = 0, // total bytes consumed from buffer (headers + body)
 
-    /// Find a header value by name (case-insensitive).
+    // Find a header value by name (case-insensitive).
     pub fn getHeader(self: *const HttpRequest, name: []const u8) ?[]const u8 {
         for (self.headers[0..self.header_count]) |h| {
             if (eqlIgnoreCase(h.name, name)) return h.value;
@@ -62,10 +62,10 @@ pub const HttpResponse = struct {
     }
 };
 
-/// Parse an HTTP/1.1 request from raw bytes.
-/// Returns error.Incomplete if the request is not fully received.
-/// Returns error.BadRequest if the request is malformed.
-/// On success, request.total_len indicates how many bytes were consumed.
+// Parse an HTTP/1.1 request from raw bytes.
+// Returns error.Incomplete if the request is not fully received.
+// Returns error.BadRequest if the request is malformed.
+// On success, request.total_len indicates how many bytes were consumed.
 pub fn parseRequest(buf: []const u8) error{ Incomplete, BadRequest }!HttpRequest {
     var req = HttpRequest{};
 
@@ -144,8 +144,8 @@ pub fn parseRequest(buf: []const u8) error{ Incomplete, BadRequest }!HttpRequest
     return req;
 }
 
-/// Serialize an HTTP response into the provided buffer.
-/// Returns the number of bytes written, or 0 if the buffer is too small.
+// Serialize an HTTP response into the provided buffer.
+// Returns the number of bytes written, or 0 if the buffer is too small.
 pub fn writeResponse(resp: *const HttpResponse, buf: []u8) u32 {
     var pos: usize = 0;
 
@@ -183,8 +183,8 @@ pub fn writeResponse(resp: *const HttpResponse, buf: []u8) u32 {
     return @intCast(pos);
 }
 
-/// Parse an HTTP/1.1 response from raw bytes (for client use).
-/// Returns error.Incomplete if the response is not fully received.
+// Parse an HTTP/1.1 response from raw bytes (for client use).
+// Returns error.Incomplete if the response is not fully received.
 pub fn parseResponse(buf: []const u8) error{ Incomplete, BadResponse }!HttpRequest {
     // Reuse HttpRequest struct for response parsing. The "method" field
     // holds the HTTP version, "path" holds the status code string,
@@ -258,8 +258,8 @@ pub fn parseResponse(buf: []const u8) error{ Incomplete, BadResponse }!HttpReque
     return resp;
 }
 
-/// Build an outbound HTTP request into the provided buffer.
-/// Returns bytes written, or 0 if the buffer is too small.
+// Build an outbound HTTP request into the provided buffer.
+// Returns bytes written, or 0 if the buffer is too small.
 pub fn writeRequest(method: HttpMethod, path: []const u8, host: []const u8, body: []const u8, buf: []u8) u32 {
     var pos: usize = 0;
 
@@ -309,8 +309,8 @@ pub fn methodToString(m: HttpMethod) []const u8 {
     };
 }
 
-/// Find the end of the HTTP header section (position of first byte after \r\n\r\n).
-/// Returns 0 if not found.
+// Find the end of the HTTP header section (position of first byte after \r\n\r\n).
+// Returns 0 if not found.
 fn findHeaderEnd(buf: []const u8) usize {
     if (buf.len < 4) return 0;
     var i: usize = 0;
@@ -322,7 +322,7 @@ fn findHeaderEnd(buf: []const u8) usize {
     return 0;
 }
 
-/// Find CRLF starting from pos. Returns the index of \r, or 0 if not found.
+// Find CRLF starting from pos. Returns the index of \r, or 0 if not found.
 fn findCRLF(buf: []const u8, start: usize) usize {
     var i = start;
     while (i + 1 < buf.len) : (i += 1) {
@@ -331,7 +331,7 @@ fn findCRLF(buf: []const u8, start: usize) usize {
     return 0;
 }
 
-/// Find first occurrence of char starting from pos. Returns index or 0 if not found.
+// Find first occurrence of char starting from pos. Returns index or 0 if not found.
 fn indexOf(buf: []const u8, char: u8, start: usize) usize {
     var i = start;
     while (i < buf.len) : (i += 1) {

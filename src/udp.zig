@@ -1,8 +1,8 @@
 // upd.zig
 
-/// UDP helper functions that wrap NetIO for datagram patterns.
-/// UDP packets are stored in rings with a 2-byte length prefix per datagram.
-/// No allocations. All operations use the frame-batched model.
+// UDP helper functions that wrap NetIO for datagram patterns.
+// UDP packets are stored in rings with a 2-byte length prefix per datagram.
+// No allocations. All operations use the frame-batched model.
 const net_io_mod = @import("net_io.zig");
 const address_mod = @import("address.zig");
 const connection_mod = @import("connection.zig");
@@ -13,20 +13,20 @@ pub const NetIO = net_io_mod.NetIO;
 pub const Address = address_mod.Address;
 pub const RING_SIZE = connection_mod.RING_SIZE;
 
-/// Bind a UDP socket on the given address and port.
-/// Returns the connection index.
+// Bind a UDP socket on the given address and port.
+// Returns the connection index.
 pub fn bind(net: *NetIO, addr: Address) error{ NoFreeSlots, SocketFailed, BindFailed }!u32 {
     return net.bindUdp(addr);
 }
 
-/// Bind a UDP socket on any interface at the given port.
+// Bind a UDP socket on any interface at the given port.
 pub fn bindOnPort(net: *NetIO, port: u16) error{ NoFreeSlots, SocketFailed, BindFailed }!u32 {
     return net.bindUdp(Address.initAny(port));
 }
 
-/// Read one datagram from the inbound ring.
-/// UDP datagrams are stored as [u16 length][payload] in the ring.
-/// Returns the number of payload bytes copied into dst, or 0 if no datagram available.
+// Read one datagram from the inbound ring.
+// UDP datagrams are stored as [u16 length][payload] in the ring.
+// Returns the number of payload bytes copied into dst, or 0 if no datagram available.
 pub fn recvDatagram(net: *NetIO, conn_idx: u32, dst: []u8) u32 {
     var conn = net.getConnection(conn_idx);
 
@@ -55,10 +55,10 @@ pub fn recvDatagram(net: *NetIO, conn_idx: u32, dst: []u8) u32 {
     return n;
 }
 
-/// Queue a datagram for sending on the next flushOutbound.
-/// The destination address is set on the connection's remote field.
-/// UDP datagrams are stored as [u16 length][payload] in the outbound ring.
-/// Returns bytes queued (payload size) or 0 if the ring is full.
+// Queue a datagram for sending on the next flushOutbound.
+// The destination address is set on the connection's remote field.
+// UDP datagrams are stored as [u16 length][payload] in the outbound ring.
+// Returns bytes queued (payload size) or 0 if the ring is full.
 pub fn sendDatagram(net: *NetIO, conn_idx: u32, data: []const u8) u32 {
     var conn = net.getConnection(conn_idx);
     const data_len: u32 = @intCast(data.len);
@@ -77,23 +77,23 @@ pub fn sendDatagram(net: *NetIO, conn_idx: u32, data: []const u8) u32 {
     return data_len;
 }
 
-/// Set the remote address for a UDP connection.
-/// Outbound datagrams are sent to this address.
+// Set the remote address for a UDP connection.
+// Outbound datagrams are sent to this address.
 pub fn setRemote(net: *NetIO, conn_idx: u32, addr: Address) void {
     net.getConnection(conn_idx).remote = addr;
 }
 
-/// Get the remote address of a UDP connection.
+// Get the remote address of a UDP connection.
 pub fn getRemote(net: *NetIO, conn_idx: u32) Address {
     return net.getConnection(conn_idx).remote;
 }
 
-/// Returns the number of readable bytes in the inbound ring.
+// Returns the number of readable bytes in the inbound ring.
 pub fn inboundAvailable(net: *NetIO, conn_idx: u32) u32 {
     return net.inboundReadable(conn_idx);
 }
 
-/// Returns true if at least one complete datagram is available.
+// Returns true if at least one complete datagram is available.
 pub fn hasDatagram(net: *NetIO, conn_idx: u32) bool {
     const conn = net.getConnection(conn_idx);
     if (conn.inbound.readable() < 2) return false;
@@ -103,8 +103,8 @@ pub fn hasDatagram(net: *NetIO, conn_idx: u32) bool {
     return conn.inbound.readable() >= pkt_len + 2;
 }
 
-/// Echo server helper: read each datagram and queue it back as outbound.
-/// Returns total bytes echoed.
+// Echo server helper: read each datagram and queue it back as outbound.
+// Returns total bytes echoed.
 pub fn echoAll(net: *NetIO, conn_idx: u32) u32 {
     var total: u32 = 0;
     var buf: [65536]u8 = undefined;
@@ -118,7 +118,7 @@ pub fn echoAll(net: *NetIO, conn_idx: u32) u32 {
     return total;
 }
 
-/// Close the UDP socket.
+// Close the UDP socket.
 pub fn close(net: *NetIO, conn_idx: u32) void {
     net.forceClose(conn_idx);
 }

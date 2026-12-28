@@ -1,25 +1,25 @@
 // icmp.zig
 
-/// ICMP echo request/reply (ping) and traceroute probe builder/parser.
-/// Operates on raw byte buffers. No allocations. No network calls.
-/// The caller sends packets through a raw socket via the PlatformBackend.
+// ICMP echo request/reply (ping) and traceroute probe builder/parser.
+// Operates on raw byte buffers. No allocations. No network calls.
+// The caller sends packets through a raw socket via the PlatformBackend.
 const std = @import("std");
 const address_mod = @import("address.zig");
 pub const Address = address_mod.Address;
 
-/// ICMP message types
+// ICMP message types
 pub const ICMP_ECHO_REPLY: u8 = 0;
 pub const ICMP_ECHO_REQUEST: u8 = 8;
 pub const ICMP_TIME_EXCEEDED: u8 = 11;
 pub const ICMP_DEST_UNREACHABLE: u8 = 3;
 
-/// ICMP echo request/reply header layout:
-///   [0]    type
-///   [1]    code
-///   [2..3] checksum
-///   [4..5] identifier
-///   [6..7] sequence number
-///   [8..]  payload
+// ICMP echo request/reply header layout:
+//   [0]    type
+//   [1]    code
+//   [2..3] checksum
+//   [4..5] identifier
+//   [6..7] sequence number
+//   [8..]  payload
 pub const EchoResult = struct {
     seq: u16 = 0,
     id: u16 = 0,
@@ -33,9 +33,9 @@ pub const TracerouteHop = struct {
     reached_dest: bool = false,
 };
 
-/// Build an ICMP echo request packet.
-/// Returns the number of bytes written into buf, or 0 on error.
-/// payload_size specifies extra bytes of padding after the ICMP header (typically 56).
+// Build an ICMP echo request packet.
+// Returns the number of bytes written into buf, or 0 on error.
+// payload_size specifies extra bytes of padding after the ICMP header (typically 56).
 pub fn buildEchoRequest(id: u16, seq: u16, payload_size: u32, buf: []u8) u32 {
     const total: u32 = 8 + payload_size;
     if (buf.len < total) return 0;
@@ -68,9 +68,9 @@ pub fn buildEchoRequest(id: u16, seq: u16, payload_size: u32, buf: []u8) u32 {
     return total;
 }
 
-/// Parse an ICMP echo reply from a raw IP packet.
-/// The IP header is typically 20 bytes, so the ICMP data starts at offset 20.
-/// Returns the parsed echo result, or error if not an echo reply.
+// Parse an ICMP echo reply from a raw IP packet.
+// The IP header is typically 20 bytes, so the ICMP data starts at offset 20.
+// Returns the parsed echo result, or error if not an echo reply.
 pub fn parseEchoReply(buf: []const u8) error{ TooShort, NotEchoReply, BadChecksum }!EchoResult {
     // Minimum: 20 bytes IP header + 8 bytes ICMP header
     if (buf.len < 28) return error.TooShort;
@@ -101,8 +101,8 @@ pub fn parseEchoReply(buf: []const u8) error{ TooShort, NotEchoReply, BadChecksu
     };
 }
 
-/// Parse an ICMP Time Exceeded message (used in traceroute).
-/// Returns the source IP of the router that sent the time exceeded message.
+// Parse an ICMP Time Exceeded message (used in traceroute).
+// Returns the source IP of the router that sent the time exceeded message.
 pub fn parseTimeExceeded(buf: []const u8) error{ TooShort, NotTimeExceeded }!TracerouteHop {
     if (buf.len < 28) return error.TooShort;
 
@@ -161,8 +161,8 @@ pub fn parseTimeExceeded(buf: []const u8) error{ TooShort, NotTimeExceeded }!Tra
     return error.NotTimeExceeded;
 }
 
-/// Compute the ICMP checksum over a buffer.
-/// Standard ones-complement sum.
+// Compute the ICMP checksum over a buffer.
+// Standard ones-complement sum.
 fn icmpChecksum(data: []const u8) u16 {
     var sum: u32 = 0;
     var i: u32 = 0;
@@ -185,9 +185,9 @@ fn icmpChecksum(data: []const u8) u16 {
     return @intCast(~sum & 0xFFFF);
 }
 
-/// Set IP TTL on a raw socket.
-/// This is a helper that the caller uses via setsockopt.
-/// Returns the TTL value encoded for the IP_TTL option.
+// Set IP TTL on a raw socket.
+// This is a helper that the caller uses via setsockopt.
+// Returns the TTL value encoded for the IP_TTL option.
 pub fn ttlOptionValue(ttl: u8) i32 {
     return @intCast(ttl);
 }

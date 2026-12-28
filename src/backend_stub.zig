@@ -1,9 +1,9 @@
 // backend_stub.zig
 
-/// Stub backend for testing without OS sockets.
-/// Supports a fixed number of loopback socket pairs.
-/// Data written to one side appears readable on the other.
-/// Accept always returns -1 (no connections). Bind/listen succeed.
+// Stub backend for testing without OS sockets.
+// Supports a fixed number of loopback socket pairs.
+// Data written to one side appears readable on the other.
+// Accept always returns -1 (no connections). Bind/listen succeed.
 const backend_mod = @import("backend.zig");
 const PlatformBackend = backend_mod.PlatformBackend;
 const Address = backend_mod.Address;
@@ -31,7 +31,7 @@ pub const StubBackend = struct {
         return .{};
     }
 
-    /// Get the PlatformBackend vtable pointing at this stub instance.
+    // Get the PlatformBackend vtable pointing at this stub instance.
     pub fn platformBackend(self: *StubBackend) PlatformBackend {
         return .{
             .ptr = @ptrCast(self),
@@ -49,16 +49,16 @@ pub const StubBackend = struct {
         };
     }
 
-    /// Inject data into an fd's buffer, simulating incoming network data.
-    /// Use this in test harnesses to feed data to a connection.
+    // Inject data into an fd's buffer, simulating incoming network data.
+    // Use this in test harnesses to feed data to a connection.
     pub fn inject(self: *StubBackend, fd: i32, data: []const u8) u32 {
         if (fd < 0 or fd >= STUB_MAX_FDS) return 0;
         const idx: u32 = @intCast(fd);
         return self.buffers[idx].push(data);
     }
 
-    /// Read data from an fd's buffer without going through recv.
-    /// Use this to verify what was sent through the stub.
+    // Read data from an fd's buffer without going through recv.
+    // Use this to verify what was sent through the stub.
     pub fn drain(self: *StubBackend, fd: i32, dst: []u8) u32 {
         if (fd < 0 or fd >= STUB_MAX_FDS) return 0;
         const idx: u32 = @intCast(fd);

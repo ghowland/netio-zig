@@ -1,7 +1,7 @@
 // standalone/cli.zig
 
-/// Command-line argument parser for netio-tool.
-/// No allocations. All slices reference the original argv strings.
+// Command-line argument parser for netio-tool.
+// No allocations. All slices reference the original argv strings.
 const std = @import("std");
 
 pub const Command = enum(i32) {

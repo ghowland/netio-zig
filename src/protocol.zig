@@ -3,31 +3,31 @@
 const ring_buffer = @import("ring_buffer.zig");
 
 pub const FrameMode = enum(i32) {
-    /// Each message is prefixed with a 4-byte little-endian length.
+    // Each message is prefixed with a 4-byte little-endian length.
     length_prefix_u32 = 0,
 
-    /// Messages are delimited by a newline character (0x0A).
+    // Messages are delimited by a newline character (0x0A).
     delimiter_lf = 1,
 
-    /// Messages are delimited by CRLF (0x0D 0x0A).
+    // Messages are delimited by CRLF (0x0D 0x0A).
     delimiter_crlf = 2,
 
-    /// No framing. The entire readable region is one message.
+    // No framing. The entire readable region is one message.
     raw = 3,
 
-    /// Each message is prefixed with a 2-byte little-endian length.
-    /// Used internally for UDP datagram boundaries in rings.
+    // Each message is prefixed with a 2-byte little-endian length.
+    // Used internally for UDP datagram boundaries in rings.
     length_prefix_u16 = 4,
 };
 
-/// Attempt to read one complete frame from a ring buffer.
-/// Returns the frame length (header included) if a complete frame is available.
-/// Returns 0 if no complete frame is present.
-/// The caller should then pull that many bytes, skipping the header portion.
-///
-/// For length_prefix modes, the returned length includes the header bytes.
-/// For delimiter modes, the returned length includes the delimiter.
-/// For raw mode, returns the total readable bytes.
+// Attempt to read one complete frame from a ring buffer.
+// Returns the frame length (header included) if a complete frame is available.
+// Returns 0 if no complete frame is present.
+// The caller should then pull that many bytes, skipping the header portion.
+//
+// For length_prefix modes, the returned length includes the header bytes.
+// For delimiter modes, the returned length includes the delimiter.
+// For raw mode, returns the total readable bytes.
 pub fn frameReady(comptime capacity: u32, ring: *const ring_buffer.RingBuffer(capacity), mode: FrameMode) u32 {
     const avail = ring.readable();
     if (avail == 0) return 0;
@@ -84,12 +84,12 @@ pub fn frameReady(comptime capacity: u32, ring: *const ring_buffer.RingBuffer(ca
     }
 }
 
-/// Write a framed message into a ring buffer.
-/// For length_prefix modes, writes the header then the payload.
-/// For delimiter modes, writes the payload then the delimiter.
-/// For raw mode, writes the payload with no framing.
-/// Returns the total bytes written (header + payload + delimiter).
-/// Returns 0 if the ring does not have enough space.
+// Write a framed message into a ring buffer.
+// For length_prefix modes, writes the header then the payload.
+// For delimiter modes, writes the payload then the delimiter.
+// For raw mode, writes the payload with no framing.
+// Returns the total bytes written (header + payload + delimiter).
+// Returns 0 if the ring does not have enough space.
 pub fn writeFrame(comptime capacity: u32, ring: *ring_buffer.RingBuffer(capacity), mode: FrameMode, payload: []const u8) u32 {
     const payload_len: u32 = @intCast(payload.len);
 

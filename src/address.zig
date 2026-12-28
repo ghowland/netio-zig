@@ -27,8 +27,8 @@ pub const Address = struct {
         return initIp4(0, 0, 0, 0, port);
     }
 
-    /// Parse a dotted-decimal IPv4 string such as "192.168.1.1".
-    /// Does not handle port. Set port separately after parsing.
+    // Parse a dotted-decimal IPv4 string such as "192.168.1.1".
+    // Does not handle port. Set port separately after parsing.
     pub fn parseIp4(text: []const u8) error{InvalidAddress}!Address {
         var addr = Address{ .family = .ipv4 };
         var octet_idx: u32 = 0;
@@ -62,7 +62,7 @@ pub const Address = struct {
         return addr;
     }
 
-    /// Parse a port number from a decimal string.
+    // Parse a port number from a decimal string.
     pub fn parsePort(text: []const u8) error{InvalidPort}!u16 {
         var value: u32 = 0;
         if (text.len == 0) return error.InvalidPort;
@@ -74,7 +74,7 @@ pub const Address = struct {
         return @intCast(value);
     }
 
-    /// Format as "a.b.c.d:port" into a provided buffer. Returns the slice written.
+    // Format as "a.b.c.d:port" into a provided buffer. Returns the slice written.
     pub fn formatBuf(self: *const Address, buf: []u8) error{BufferTooSmall}![]const u8 {
         if (self.family == .ipv4) {
             var pos: usize = 0;
@@ -100,9 +100,9 @@ pub const Address = struct {
         return buf[0..5];
     }
 
-    /// Parse a URL into host, port, and path components.
-    /// Supports "http://host:port/path" and "host:port" and "host" forms.
-    /// Does not allocate. All returned slices reference the input.
+    // Parse a URL into host, port, and path components.
+    // Supports "http://host:port/path" and "host:port" and "host" forms.
+    // Does not allocate. All returned slices reference the input.
     pub fn parseUrl(url: []const u8) error{InvalidUrl}!UrlParts {
         var parts = UrlParts{};
         var rest = url;
@@ -159,7 +159,7 @@ pub const Address = struct {
         return parts;
     }
 
-    /// Returns true if two addresses match on family, ip, and port.
+    // Returns true if two addresses match on family, ip, and port.
     pub fn eql(self: *const Address, other: *const Address) bool {
         if (self.family != other.family) return false;
         if (self.port != other.port) return false;

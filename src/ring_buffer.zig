@@ -1,8 +1,8 @@
 // ring_buffer.zig
 
-/// Fixed-capacity single-producer single-consumer ring buffer.
-/// No allocations. Capacity must be a power of two for fast modulo.
-/// Usable capacity is (capacity - 1) bytes to distinguish full from empty.
+// Fixed-capacity single-producer single-consumer ring buffer.
+// No allocations. Capacity must be a power of two for fast modulo.
+// Usable capacity is (capacity - 1) bytes to distinguish full from empty.
 pub fn RingBuffer(comptime capacity: u32) type {
     // Compile-time check: capacity must be power of two
     if (capacity == 0 or (capacity & (capacity - 1)) != 0) {
@@ -18,29 +18,29 @@ pub fn RingBuffer(comptime capacity: u32) type {
         head: u32 = 0, // read position
         tail: u32 = 0, // write position
 
-        /// Number of bytes available to read.
+        // Number of bytes available to read.
         pub fn readable(self: *const Self) u32 {
             return (self.tail -% self.head) & mask;
         }
 
-        /// Number of bytes available to write.
+        // Number of bytes available to write.
         pub fn writable(self: *const Self) u32 {
             return (capacity - 1) - self.readable();
         }
 
-        /// Returns true when no data is available to read.
+        // Returns true when no data is available to read.
         pub fn isEmpty(self: *const Self) bool {
             return self.head == self.tail;
         }
 
-        /// Returns true when no more data can be written.
+        // Returns true when no more data can be written.
         pub fn isFull(self: *const Self) bool {
             return self.writable() == 0;
         }
 
-        /// Returns a contiguous slice of readable data starting from head.
-        /// May not cover all readable bytes if the data wraps around the end.
-        /// Call advanceHead after consuming bytes.
+        // Returns a contiguous slice of readable data starting from head.
+        // May not cover all readable bytes if the data wraps around the end.
+        // Call advanceHead after consuming bytes.
         pub fn peekContiguous(self: *Self) []const u8 {
             const h = self.head & mask;
             const t = self.tail & mask;
@@ -51,14 +51,14 @@ pub fn RingBuffer(comptime capacity: u32) type {
             return self.data[h..capacity];
         }
 
-        /// Advance the read position by n bytes.
+        // Advance the read position by n bytes.
         pub fn advanceHead(self: *Self, n: u32) void {
             self.head = (self.head +% n) & mask;
         }
 
-        /// Returns a contiguous slice of writable space starting from tail.
-        /// May not cover all writable space if it wraps around the end.
-        /// Call advanceTail after filling bytes.
+        // Returns a contiguous slice of writable space starting from tail.
+        // May not cover all writable space if it wraps around the end.
+        // Call advanceTail after filling bytes.
         pub fn writeSlice(self: *Self) []u8 {
             const h = self.head & mask;
             const t = self.tail & mask;
@@ -71,12 +71,12 @@ pub fn RingBuffer(comptime capacity: u32) type {
             return self.data[t .. h - 1];
         }
 
-        /// Advance the write position by n bytes.
+        // Advance the write position by n bytes.
         pub fn advanceTail(self: *Self, n: u32) void {
             self.tail = (self.tail +% n) & mask;
         }
 
-        /// Copy bytes into the ring. Returns the number of bytes actually written.
+        // Copy bytes into the ring. Returns the number of bytes actually written.
         pub fn push(self: *Self, src: []const u8) u32 {
             var written: u32 = 0;
             while (written < src.len) {
@@ -90,7 +90,7 @@ pub fn RingBuffer(comptime capacity: u32) type {
             return written;
         }
 
-        /// Copy bytes out of the ring. Returns the number of bytes actually read.
+        // Copy bytes out of the ring. Returns the number of bytes actually read.
         pub fn pull(self: *Self, dst: []u8) u32 {
             var total: u32 = 0;
             while (total < dst.len) {
@@ -104,20 +104,20 @@ pub fn RingBuffer(comptime capacity: u32) type {
             return total;
         }
 
-        /// Discard all data in the ring.
+        // Discard all data in the ring.
         pub fn clear(self: *Self) void {
             self.head = 0;
             self.tail = 0;
         }
 
-        /// Peek at a single byte at offset from head without consuming.
-        /// Returns null if offset is beyond readable data.
+        // Peek at a single byte at offset from head without consuming.
+        // Returns null if offset is beyond readable data.
         pub fn peekAt(self: *const Self, offset: u32) ?u8 {
             if (offset >= self.readable()) return null;
             return self.data[(self.head +% offset) & mask];
         }
 
-        /// Discard n bytes from the read side without copying.
+        // Discard n bytes from the read side without copying.
         pub fn discard(self: *Self, n: u32) void {
             const to_discard = @min(n, self.readable());
             self.head = (self.head +% to_discard) & mask;

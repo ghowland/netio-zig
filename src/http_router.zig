@@ -1,8 +1,8 @@
 // http_router.zig
 
-/// HTTP method+path dispatch table.
-/// Fixed array of routes, matched in registration order.
-/// No allocations.
+// HTTP method+path dispatch table.
+// Fixed array of routes, matched in registration order.
+// No allocations.
 const http = @import("http.zig");
 
 pub const HttpMethod = http.HttpMethod;
@@ -24,7 +24,7 @@ pub const Router = struct {
     route_count: u32 = 0,
     not_found_handler: HandlerFn = notFoundHandler,
 
-    /// Register a route. Returns the route index, or -1 if the table is full.
+    // Register a route. Returns the route index, or -1 if the table is full.
     pub fn addRoute(self: *Router, method: HttpMethod, path: []const u8, handler: HandlerFn) i32 {
         if (self.route_count >= MAX_ROUTES) return -1;
         const idx = self.route_count;
@@ -37,33 +37,33 @@ pub const Router = struct {
         return @intCast(idx);
     }
 
-    /// Convenience: register GET route.
+    // Convenience: register GET route.
     pub fn get(self: *Router, path: []const u8, handler: HandlerFn) i32 {
         return self.addRoute(.GET, path, handler);
     }
 
-    /// Convenience: register POST route.
+    // Convenience: register POST route.
     pub fn post(self: *Router, path: []const u8, handler: HandlerFn) i32 {
         return self.addRoute(.POST, path, handler);
     }
 
-    /// Convenience: register PUT route.
+    // Convenience: register PUT route.
     pub fn put(self: *Router, path: []const u8, handler: HandlerFn) i32 {
         return self.addRoute(.PUT, path, handler);
     }
 
-    /// Convenience: register DELETE route.
+    // Convenience: register DELETE route.
     pub fn delete(self: *Router, path: []const u8, handler: HandlerFn) i32 {
         return self.addRoute(.DELETE, path, handler);
     }
 
-    /// Set the handler called when no route matches.
+    // Set the handler called when no route matches.
     pub fn setNotFound(self: *Router, handler: HandlerFn) void {
         self.not_found_handler = handler;
     }
 
-    /// Dispatch a request to the matching route handler.
-    /// Returns the response built by the handler.
+    // Dispatch a request to the matching route handler.
+    // Returns the response built by the handler.
     pub fn dispatch(self: *Router, req: *const HttpRequest, resp: *HttpResponse) void {
         for (self.routes[0..self.route_count]) |route| {
             if (route.method == req.method and matchPath(route.path, req.path)) {
@@ -92,8 +92,8 @@ pub const Router = struct {
     }
 };
 
-/// Match a route path pattern against a request path.
-/// Supports exact match and wildcard prefix match (pattern ending with *).
+// Match a route path pattern against a request path.
+// Supports exact match and wildcard prefix match (pattern ending with *).
 fn matchPath(pattern: []const u8, path: []const u8) bool {
     if (pattern.len == 0) return false;
 

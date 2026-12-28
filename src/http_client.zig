@@ -1,8 +1,8 @@
 // http_client.zig
 
-/// Outbound HTTP client that operates in the frame-batched model.
-/// Submit a request in frame N. Poll for the response in frame N+1 or later.
-/// No allocations. Uses NetIO connections and ring buffers.
+// Outbound HTTP client that operates in the frame-batched model.
+// Submit a request in frame N. Poll for the response in frame N+1 or later.
+// No allocations. Uses NetIO connections and ring buffers.
 const http = @import("http.zig");
 const net_io_mod = @import("net_io.zig");
 const address_mod = @import("address.zig");
@@ -30,10 +30,10 @@ pub const HttpClient = struct {
         return .{ .net = net };
     }
 
-    /// Start an HTTP request to the given address and path.
-    /// Returns a slot index to poll for completion, or -1 on error.
-    /// The request bytes are written to the connection's outbound ring.
-    /// They will be sent on the next flushOutbound call.
+    // Start an HTTP request to the given address and path.
+    // Returns a slot index to poll for completion, or -1 on error.
+    // The request bytes are written to the connection's outbound ring.
+    // They will be sent on the next flushOutbound call.
     pub fn request(
         self: *HttpClient,
         method: HttpMethod,
@@ -81,10 +81,10 @@ pub const HttpClient = struct {
         return slot;
     }
 
-    /// Poll for a completed response on the given slot.
-    /// Returns the number of response bytes available, or 0 if incomplete.
-    /// When complete, the response can be read from the connection's inbound ring.
-    /// Call readResponse to parse it.
+    // Poll for a completed response on the given slot.
+    // Returns the number of response bytes available, or 0 if incomplete.
+    // When complete, the response can be read from the connection's inbound ring.
+    // Call readResponse to parse it.
     pub fn pollSlot(self: *HttpClient, slot: u32) u32 {
         if (slot >= MAX_PENDING) return 0;
         const p = &self.pending[slot];
@@ -92,9 +92,9 @@ pub const HttpClient = struct {
         return self.net.inboundReadable(p.conn_idx);
     }
 
-    /// Attempt to parse the response from a pending request slot.
-    /// Returns null if the response is not yet complete.
-    /// On success, the pending slot is released.
+    // Attempt to parse the response from a pending request slot.
+    // Returns null if the response is not yet complete.
+    // On success, the pending slot is released.
     pub fn readResponse(self: *HttpClient, slot: u32, buf: []u8) ?HttpRequest {
         if (slot >= MAX_PENDING) return null;
         const p = &self.pending[slot];
@@ -119,7 +119,7 @@ pub const HttpClient = struct {
         return resp;
     }
 
-    /// Cancel a pending request and close its connection.
+    // Cancel a pending request and close its connection.
     pub fn cancel(self: *HttpClient, slot: u32) void {
         if (slot >= MAX_PENDING) return;
         const p = &self.pending[slot];

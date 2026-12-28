@@ -1,8 +1,8 @@
 // backend_winsock.zig
 
-/// Windows Winsock2 backend.
-/// Uses std.os.windows types and direct syscall wrappers.
-/// This file compiles only on Windows targets.
+// Windows Winsock2 backend.
+// Uses std.os.windows types and direct syscall wrappers.
+// This file compiles only on Windows targets.
 const std = @import("std");
 const backend_mod = @import("backend.zig");
 const address_mod = @import("address.zig");

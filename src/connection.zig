@@ -32,7 +32,7 @@ pub const Connection = struct {
     last_send_frame: u64 = 0,
     user_data: u32 = 0, // application slot, netio does not touch this
 
-    /// Reset all fields back to the free state.
+    // Reset all fields back to the free state.
     pub fn reset(self: *Connection) void {
         self.fd = -1;
         self.state = .free;
@@ -46,12 +46,12 @@ pub const Connection = struct {
         self.user_data = 0;
     }
 
-    /// Returns true if the connection is in a state where data can be read.
+    // Returns true if the connection is in a state where data can be read.
     pub fn canRead(self: *const Connection) bool {
         return self.state == .open or self.state == .draining;
     }
 
-    /// Returns true if the connection is in a state where data can be written.
+    // Returns true if the connection is in a state where data can be written.
     pub fn canWrite(self: *const Connection) bool {
         return self.state == .open;
     }

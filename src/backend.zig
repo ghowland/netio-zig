@@ -31,9 +31,9 @@ pub const SocketType = enum(i32) {
     raw = 2, // for ICMP
 };
 
-/// Platform backend vtable. The only part of netio that touches the OS.
-/// All operations are non-blocking. Functions return immediately.
-/// Negative return values in fd or bytes fields indicate errors.
+// Platform backend vtable. The only part of netio that touches the OS.
+// All operations are non-blocking. Functions return immediately.
+// Negative return values in fd or bytes fields indicate errors.
 pub const PlatformBackend = struct {
     ptr: *anyopaque,
 

@@ -50,8 +50,8 @@ pub const NetIO = struct {
     // Setup
     // ---------------------------------------------------------------
 
-    /// Create a TCP listen socket on the given address and port.
-    /// Returns the listener index.
+    // Create a TCP listen socket on the given address and port.
+    // Returns the listener index.
     pub fn listenTcp(self: *NetIO, addr: Address) error{ BindFailed, TooManyListeners, SocketFailed }!u32 {
         if (self.listener_count >= MAX_LISTENERS) return error.TooManyListeners;
 
@@ -83,9 +83,9 @@ pub const NetIO = struct {
         return idx;
     }
 
-    /// Create an outbound TCP connection. Returns the connection index.
-    /// The connection starts in .connecting state. It transitions to .open
-    /// when the next collectInbound detects the connect completed.
+    // Create an outbound TCP connection. Returns the connection index.
+    // The connection starts in .connecting state. It transitions to .open
+    // when the next collectInbound detects the connect completed.
     pub fn connectTcp(self: *NetIO, addr: Address) error{ NoFreeSlots, SocketFailed }!u32 {
         const slot_idx = self.allocSlot();
         if (slot_idx < 0) return error.NoFreeSlots;
@@ -126,9 +126,9 @@ pub const NetIO = struct {
         return idx;
     }
 
-    /// Bind a UDP socket. Returns the connection index.
-    /// UDP connections use sendTo/recvFrom through the outbound/inbound rings
-    /// with address info stored per-packet using the protocol framing layer.
+    // Bind a UDP socket. Returns the connection index.
+    // UDP connections use sendTo/recvFrom through the outbound/inbound rings
+    // with address info stored per-packet using the protocol framing layer.
     pub fn bindUdp(self: *NetIO, addr: Address) error{ NoFreeSlots, SocketFailed, BindFailed }!u32 {
         const slot_idx = self.allocSlot();
         if (slot_idx < 0) return error.NoFreeSlots;
@@ -167,8 +167,8 @@ pub const NetIO = struct {
     // Frame boundary calls
     // ---------------------------------------------------------------
 
-    /// Call BEFORE dispatching thread work each frame.
-    /// Accepts new TCP connections and reads all available data into inbound rings.
+    // Call BEFORE dispatching thread work each frame.
+    // Accepts new TCP connections and reads all available data into inbound rings.
     pub fn collectInbound(self: *NetIO) void {
         self.frame_counter += 1;
 
@@ -211,8 +211,8 @@ pub const NetIO = struct {
         }
     }
 
-    /// Call AFTER all thread work is complete each frame.
-    /// Sends all outbound ring data to the platform.
+    // Call AFTER all thread work is complete each frame.
+    // Sends all outbound ring data to the platform.
     pub fn flushOutbound(self: *NetIO) void {
         for (&self.connections) |*conn| {
             if (conn.state != .open and conn.state != .draining) continue;
@@ -230,7 +230,7 @@ pub const NetIO = struct {
         }
     }
 
-    /// Call after flushOutbound. Closes timed-out connections.
+    // Call after flushOutbound. Closes timed-out connections.
     pub fn processControl(self: *NetIO) void {
         for (&self.connections) |*conn| {
             if (conn.state != .open) continue;
@@ -244,29 +244,29 @@ pub const NetIO = struct {
     // Thread-callable interface
     // ---------------------------------------------------------------
 
-    /// Read bytes from a connection's inbound ring.
-    /// Safe to call from a worker thread during the frame work phase.
+    // Read bytes from a connection's inbound ring.
+    // Safe to call from a worker thread during the frame work phase.
     pub fn readInbound(self: *NetIO, conn_idx: u32, dst: []u8) u32 {
         return self.connections[conn_idx].inbound.pull(dst);
     }
 
-    /// Peek at inbound data without consuming it.
+    // Peek at inbound data without consuming it.
     pub fn peekInbound(self: *NetIO, conn_idx: u32) []const u8 {
         return self.connections[conn_idx].inbound.peekContiguous();
     }
 
-    /// Advance the inbound read position after peeking.
+    // Advance the inbound read position after peeking.
     pub fn advanceInbound(self: *NetIO, conn_idx: u32, n: u32) void {
         self.connections[conn_idx].inbound.advanceHead(n);
     }
 
-    /// Write bytes to a connection's outbound ring.
-    /// Safe to call from a worker thread during the frame work phase.
+    // Write bytes to a connection's outbound ring.
+    // Safe to call from a worker thread during the frame work phase.
     pub fn writeOutbound(self: *NetIO, conn_idx: u32, src: []const u8) u32 {
         return self.connections[conn_idx].outbound.push(src);
     }
 
-    /// Mark a connection for graceful close. Outbound data drains first.
+    // Mark a connection for graceful close. Outbound data drains first.
     pub fn requestClose(self: *NetIO, conn_idx: u32) void {
         var conn = &self.connections[conn_idx];
         if (conn.state == .open) {
@@ -274,7 +274,7 @@ pub const NetIO = struct {
         }
     }
 
-    /// Force-close a connection immediately. Discards any unsent data.
+    // Force-close a connection immediately. Discards any unsent data.
     pub fn forceClose(self: *NetIO, conn_idx: u32) void {
         const conn = &self.connections[conn_idx];
         if (conn.state != .free) {
@@ -282,17 +282,17 @@ pub const NetIO = struct {
         }
     }
 
-    /// Get a pointer to a connection by index.
+    // Get a pointer to a connection by index.
     pub fn getConnection(self: *NetIO, conn_idx: u32) *Connection {
         return &self.connections[conn_idx];
     }
 
-    /// Return the number of bytes available to read on a connection.
+    // Return the number of bytes available to read on a connection.
     pub fn inboundReadable(self: *NetIO, conn_idx: u32) u32 {
         return self.connections[conn_idx].inbound.readable();
     }
 
-    /// Return the number of bytes that can be written to the outbound ring.
+    // Return the number of bytes that can be written to the outbound ring.
     pub fn outboundWritable(self: *NetIO, conn_idx: u32) u32 {
         return self.connections[conn_idx].outbound.writable();
     }
@@ -301,8 +301,8 @@ pub const NetIO = struct {
     // Iteration
     // ---------------------------------------------------------------
 
-    /// Call the provided function for each active (non-free) connection index.
-    /// The callback receives the connection index and a pointer to the connection.
+    // Call the provided function for each active (non-free) connection index.
+    // The callback receives the connection index and a pointer to the connection.
     pub fn forEachActive(self: *NetIO, ctx: anytype, callback: fn (ctx: @TypeOf(ctx), idx: u32, conn: *Connection) void) void {
         for (&self.connections, 0..) |*conn, i| {
             if (conn.state != .free) {
