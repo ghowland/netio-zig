@@ -4,7 +4,7 @@ const ring_buffer = @import("ring_buffer.zig");
 const backend = @import("backend.zig");
 const Address = backend.Address;
 
-pub const RING_SIZE: u32 = 16384; // 16 KB per direction, must be power of two
+pub const RING_SIZE: u32 = 262144; // 256 KB per direction, must be power of two
 
 pub const ConnectionState = enum(i32) {
     free = 0,
