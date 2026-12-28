@@ -11,8 +11,12 @@ cleanup() {
 }
 trap cleanup EXIT
 
+echo "=== Starting HTTP Server ==="
+$TOOL http-server -p 8080 &
+PIDS="$PIDS $!"
+sleep 2
+
 echo "=== HTTP Server Tests ==="
-# Server is assumed already running on port 8080
 curl -s http://$GW:8080/
 echo
 curl -s http://$GW:8080/health
@@ -54,7 +58,6 @@ $TOOL http-client -u http://$GW:8080/echo -m POST -b "test body"
 echo ""
 echo "=== Concurrent Burst ==="
 for i in $(seq 1 20); do curl -s http://$GW:8080/health & done
-# Wait only for curl jobs, not background servers
 sleep 3
 
 echo ""
